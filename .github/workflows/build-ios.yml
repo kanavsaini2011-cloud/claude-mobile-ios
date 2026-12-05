@@ -7,18 +7,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - name: Select stable Xcode 16.x
-        run: |
-          XCODE=$(ls -d /Applications/Xcode_16.*.app 2>/dev/null | sort -V | tail -n 1)
-          if [ -z "$XCODE" ]; then
-            echo "No Xcode 16.x found. Installed:"; ls -d /Applications/Xcode*.app; exit 1
-          fi
-          sudo xcode-select -s "$XCODE/Contents/Developer"
-          xcodebuild -version
-
       - name: Checkout
         uses: actions/checkout@v4
 
