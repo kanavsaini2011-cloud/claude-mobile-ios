@@ -80,7 +80,7 @@ jobs:
           ls -lh ClaudeMobile-unsigned.ipa
 
       - name: Upload IPA
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: ClaudeMobile-unsigned
           path: ClaudeMobile-unsigned.ipa
