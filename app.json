@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Claude Mobile",
+    "slug": "claude-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#09090b",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "bundleIdentifier": "com.reachmora.claudemobile",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.reachmora.claudemobile"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "211a8760-f591-4024-8b26-0392f2e3d111"
+      }
+    },
+    "owner": "udiennx"
+  }
+}

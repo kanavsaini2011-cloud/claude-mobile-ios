@@ -1,0 +1,77 @@
+name: Build unsigned iOS IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install JS dependencies
+        run: npm install
+
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+        run: cd ios && pod install && cd ..
+
+      - name: Detect workspace and scheme
+        id: detect
+        run: |
+          WS=$(find ios -maxdepth 2 -name "*.xcworkspace" ! -path "*/Pods/*" | head -n 1)
+          if [ -z "$WS" ]; then echo "No .xcworkspace found in ios/"; exit 1; fi
+          NAME=$(basename "$WS" .xcworkspace)
+          SCHEME=$(xcodebuild -workspace "$WS" -list -json | node -e '
+            let s = ""; process.stdin.on("data", d => s += d).on("end", () => {
+              const schemes = JSON.parse(s).workspace.schemes;
+              const pick = schemes.find(x => x === process.argv[1]) || schemes.find(x => !x.startsWith("Pods"));
+              process.stdout.write(pick || "");
+            });' "$NAME")
+          if [ -z "$SCHEME" ]; then echo "No app scheme found"; exit 1; fi
+          echo "workspace=$WS" >> "$GITHUB_OUTPUT"
+          echo "scheme=$SCHEME" >> "$GITHUB_OUTPUT"
+          echo "Using $WS with scheme $SCHEME"
+
+      - name: Archive (unsigned, device arm64)
+        run: |
+          xcodebuild -workspace "${{ steps.detect.outputs.workspace }}" \
+            -scheme "${{ steps.detect.outputs.scheme }}" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -archivePath build/App.xcarchive \
+            archive
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/App.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP" ]; then echo "No .app in archive"; exit 1; fi
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr ClaudeMobile-unsigned.ipa Payload
+          rm -rf Payload
+          ls -lh ClaudeMobile-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeMobile-unsigned
+          path: ClaudeMobile-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
